@@ -1,6 +1,6 @@
 # Resumen semanal de licitaciones públicas (PLACSP)
 
-**Periodo:** actualizaciones del 24 de diciembre de 2026 al 31 de diciembre de 2026 · **Generado:** 31/12/2026 01:58 (hora de Madrid)
+**Periodo:** actualizaciones del 24 de diciembre de 2026 al 31 de diciembre de 2026 · **Generado:** 31/12/2026 02:02 (hora de Madrid)
 
 > Proyecto demo de Ayokunle Ademola-John – no es un contrato con un cliente.
 
@@ -145,7 +145,7 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 # Weekly summary of public tenders (PLACSP)
 
-**Period:** updates from 24 December 2026 to 31 December 2026 · **Generated:** 31/12/2026 01:58 (Madrid time)
+**Period:** updates from 24 December 2026 to 31 December 2026 · **Generated:** 31/12/2026 02:02 (Madrid time)
 
 > Demo project by Ayokunle Ademola-John – not a client contract.
 
