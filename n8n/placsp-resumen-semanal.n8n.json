@@ -1,0 +1,232 @@
+{
+  "name": "Resumen semanal de licitaciones PLACSP (demo) / Weekly PLACSP tender summary (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Proyecto demo de Ayokunle Ademola-John – no es un contrato con un cliente\n## Demo project by Ayokunle Ademola-John – not a client contract\n\nAlternativa en n8n al flujo de GitHub Actions. Cada lunes descarga el feed Atom de licitaciones de la PLACSP, sigue los enlaces `rel=\"next\"` hasta cubrir 7 días, limpia y deduplica los expedientes y guarda un resumen semanal en Markdown y HTML en ~/.n8n-files.\n\nn8n alternative to the GitHub Actions workflow. Every Monday it downloads the PLACSP tender Atom feed, follows `rel=\"next\"` links until 7 days are covered, cleans and deduplicates the files and saves a weekly Markdown and HTML summary in ~/.n8n-files.",
+        "height": 330,
+        "width": 520
+      },
+      "id": "note-1",
+      "name": "Nota / Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "sched-1",
+      "name": "Cada lunes / Every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -460,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-1",
+      "name": "Ejecución manual / Manual run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Descarga el feed y sigue rel=\"next\" hasta cubrir 7 días / Download the feed and follow rel=\"next\" until 7 days are covered\nconst UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';\nconst DAYS = 7, MAX_PAGES = 80;\nconst since = new Date(Date.now() - DAYS * 24 * 3600 * 1000);\nlet url = 'https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom';\nconst seen = new Set();\nconst entries = [];\nlet pages = 0;\n\nconst dec = s => (s || '').replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')\n  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&')\n  .replace(/\\s+/g, ' ').trim();\nconst tag = (s, name) => { const m = s.match(new RegExp('<' + name + '(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</' + name + '>')); return m ? dec(m[1]) : ''; };\nconst block = (s, name) => { const m = s.match(new RegExp('<' + name + '(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</' + name + '>')); return m ? m[1] : ''; };\nconst num = s => { const v = parseFloat(s); return Number.isFinite(v) ? v : null; };\n\nwhile (url && pages < MAX_PAGES && !seen.has(url)) {\n  seen.add(url);\n  const xml = String(await this.helpers.httpRequest({ url, method: 'GET', headers: { 'User-Agent': UA, 'Accept': 'application/atom+xml, application/xml;q=0.9, */*;q=0.8' }, timeout: 120000 }));\n  if (!xml.includes('<feed')) throw new Error('La respuesta no es un feed Atom: ' + url);\n  pages++;\n  let oldest = null;\n  for (const m of xml.matchAll(/<entry>([\\s\\S]*?)<\\/entry>/g)) {\n    const e = m[1];\n    const updated = tag(e, 'updated');\n    if (updated && (!oldest || new Date(updated) < new Date(oldest))) oldest = updated;\n    const cfs = block(e, 'cac-place-ext:ContractFolderStatus');\n    const proj = block(cfs, 'cac:ProcurementProject');\n    const proc = block(cfs, 'cac:TenderingProcess');\n    const party = block(cfs, 'cac-place-ext:LocatedContractingParty');\n    const linkM = e.match(/<link[^>]*href=\"([^\"]+)\"/);\n    entries.push({\n      id: tag(e, 'id'),\n      expediente: tag(cfs, 'cbc:ContractFolderID'),\n      titulo: tag(e, 'title'),\n      actualizado: updated,\n      enlace: linkM ? dec(linkM[1]) : '',\n      estado: tag(cfs, 'cbc-place-ext:ContractFolderStatusCode'),\n      organo: tag(block(party, 'cac:Party'), 'cbc:Name'),\n      tipo_contrato: tag(proj, 'cbc:TypeCode'),\n      procedimiento: tag(proc, 'cbc:ProcedureCode'),\n      importe_sin_iva: num(tag(block(proj, 'cac:BudgetAmount'), 'cbc:TaxExclusiveAmount')),\n      provincia: tag(block(proj, 'cac:RealizedLocation'), 'cbc:CountrySubentity'),\n      fecha_limite: tag(block(proc, 'cac:TenderSubmissionDeadlinePeriod'), 'cbc:EndDate'),\n      hora_limite: tag(block(proc, 'cac:TenderSubmissionDeadlinePeriod'), 'cbc:EndTime'),\n    });\n  }\n  if (oldest && new Date(oldest) < since) break;\n  const nextM = xml.match(/<link[^>]*href=\"([^\"]+)\"[^>]*rel=\"next\"/) || xml.match(/<link[^>]*rel=\"next\"[^>]*href=\"([^\"]+)\"/);\n  // Los enlaces next apuntan a contrataciondelestado.es, que rechaza estas peticiones\n  url = nextM ? dec(nextM[1]).replace('https://contrataciondelestado.es/sindicacion/', 'https://contrataciondelsectorpublico.gob.es/sindicacion/') : '';\n}\nreturn [{ json: { pages, since: since.toISOString(), entries } }];"
+      },
+      "id": "code-1",
+      "name": "Descargar y extraer / Download and parse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const st = $input.first().json;\nconst since = new Date(st.since), now = new Date();\nconst clean = s => (s || '').replace(/\\s+/g, ' ').trim();\n// limpieza y deduplicación: se conserva la actualización más reciente de cada expediente\nconst latest = new Map();\nlet dropped = 0;\nfor (const r of st.entries) {\n  if (!r.id || !clean(r.titulo)) { dropped++; continue; }\n  const p = latest.get(r.id);\n  if (!p || r.actualizado > p.actualizado) latest.set(r.id, r);\n}\nconst dup = st.entries.length - dropped - latest.size;\nconst rows = [...latest.values()].filter(r => r.actualizado && new Date(r.actualizado) >= since);\n\nconst STATUS = { PRE: ['Anuncio previo','Prior notice'], PUB: ['En plazo','Open for tenders'], EV: ['Pendiente de adjudicación','Pending award'], ADJ: ['Adjudicada','Awarded'], RES: ['Resuelta','Concluded'], ANUL: ['Anulada','Cancelled'] };\nconst TYPES = { '1': ['Suministros','Goods'], '2': ['Servicios','Services'], '3': ['Obras','Works'], '21': ['Gestión de servicios públicos','Public services management'], '22': ['Concesión de servicios','Services concession'], '31': ['Concesión de obras públicas','Public works concession'], '32': ['Concesión de obras','Works concession'], '40': ['Colaboración público-privada','Public-private partnership'], '7': ['Administrativo especial','Special administrative'], '8': ['Privado','Private'], '50': ['Patrimonial','Patrimonial'] };\nconst lab = (m, c, i) => m[c] ? m[c][i] : (c || (i ? 'Not stated' : 'Sin dato'));\nconst fmtInt = (n, i) => Math.round(n).toLocaleString(i ? 'en-GB' : 'es-ES');\nconst fmtEur = (n, i) => n == null ? '–' : Math.abs(n) >= 1e6 ? (n / 1e6).toLocaleString(i ? 'en-GB' : 'es-ES', { maximumFractionDigits: 1 }) + (i ? ' € million' : ' M€') : fmtInt(n, i) + ' €';\nconst count = (arr, key) => { const c = new Map(); for (const r of arr) c.set(r[key], (c.get(r[key]) || 0) + 1); return [...c.entries()].sort((a, b) => b[1] - a[1]); };\nconst esc = s => clean(s).replace(/\\|/g, '/');\nconst short = (s, n) => s.length > n ? s.slice(0, n - 1).trim() + '…' : s;\n\nconst open = rows.filter(r => r.estado === 'PUB');\nconst today = now.toISOString().slice(0, 10);\nconst horizon = new Date(now.getTime() + 14 * 864e5).toISOString().slice(0, 10);\nconst closing = open.filter(r => r.fecha_limite && r.fecha_limite >= today && r.fecha_limite <= horizon).sort((a, b) => (a.fecha_limite + a.hora_limite).localeCompare(b.fecha_limite + b.hora_limite));\nconst totalOpen = open.reduce((s, r) => s + (r.importe_sin_iva || 0), 0);\n\nfunction summary(i) {\n  const L = [];\n  L.push(i ? '# Weekly summary of public tenders (PLACSP)' : '# Resumen semanal de licitaciones públicas (PLACSP)', '');\n  L.push((i ? '**Period:** last 7 days of updates, to ' : '**Periodo:** últimos 7 días de actualizaciones, hasta el ') + now.toLocaleDateString(i ? 'en-GB' : 'es-ES'), '');\n  L.push(i ? '> Demo project by Ayokunle Ademola-John – not a client contract.' : '> Proyecto demo de Ayokunle Ademola-John – no es un contrato con un cliente.', '');\n  L.push(i ? '## Key figures' : '## Cifras principales', '');\n  L.push(i ? '| Indicator | Value |' : '| Indicador | Valor |', '|---|---|');\n  L.push('| ' + (i ? 'Tender files updated in the period' : 'Expedientes actualizados en el periodo') + ' | ' + fmtInt(rows.length, i) + ' |');\n  L.push('| ' + (i ? 'Open for tenders' : 'En plazo de presentación') + ' | ' + fmtInt(open.length, i) + ' |');\n  L.push('| ' + (i ? 'Total amount excl. VAT of files open for tenders' : 'Importe total sin IVA de los expedientes en plazo') + ' | ' + fmtEur(totalOpen, i) + ' |');\n  L.push('| ' + (i ? 'Open files closing in the next 14 days' : 'Expedientes en plazo que cierran en los próximos 14 días') + ' | ' + fmtInt(closing.length, i) + ' |', '');\n  for (const [m, key, tes, ten] of [[STATUS, 'estado', 'Por estado', 'By status'], [TYPES, 'tipo_contrato', 'Por tipo de contrato', 'By contract type']]) {\n    L.push('## ' + (i ? ten : tes), '', '| ' + (i ? 'Category' : 'Categoría') + ' | ' + (i ? 'Files' : 'Expedientes') + ' |', '|---|---|');\n    for (const [k, v] of count(rows, key)) L.push('| ' + lab(m, k, i) + ' | ' + fmtInt(v, i) + ' |');\n    L.push('');\n  }\n  L.push(i ? '## Contracting authorities with the most files' : '## Órganos de contratación con más expedientes', '', '| ' + (i ? 'Contracting authority' : 'Órgano de contratación') + ' | ' + (i ? 'Files' : 'Expedientes') + ' |', '|---|---|');\n  for (const [k, v] of count(rows.filter(r => r.organo), 'organo').slice(0, 10)) L.push('| ' + esc(short(k, 90)) + ' | ' + fmtInt(v, i) + ' |');\n  L.push('');\n  L.push(i ? '## Upcoming deadlines (14 days)' : '## Próximos cierres de plazo (14 días)', '', '| ' + (i ? 'Deadline' : 'Fecha límite') + ' | ' + (i ? 'Subject' : 'Objeto') + ' | ' + (i ? 'Authority' : 'Órgano') + ' | ' + (i ? 'Amount excl. VAT' : 'Importe sin IVA') + ' |', '|---|---|---|---|');\n  for (const r of closing.slice(0, 25)) L.push('| ' + r.fecha_limite.split('-').reverse().join('/') + ' | ' + (r.enlace ? '[' + esc(short(r.titulo, 100)) + '](' + r.enlace + ')' : esc(short(r.titulo, 100))) + ' | ' + esc(short(r.organo, 60)) + ' | ' + fmtEur(r.importe_sin_iva, i) + ' |');\n  L.push('');\n  L.push(i ? '## Data and cleaning' : '## Datos y limpieza', '');\n  L.push((i ? '- Source: Spanish Public Sector Procurement Platform (PLACSP), Atom syndication feed: ' : '- Fuente: Plataforma de Contratación del Sector Público (PLACSP), feed Atom de sindicación: ') + 'https://contrataciondelsectorpublico.gob.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom');\n  L.push((i ? '- Feed pages downloaded: ' : '- Páginas del feed descargadas: ') + st.pages + (i ? '. Entries read: ' : '. Entradas leídas: ') + fmtInt(st.entries.length, i) + (i ? '. Duplicates removed: ' : '. Duplicados eliminados: ') + dup + (i ? '. Dropped: ' : '. Descartadas: ') + dropped + '.');\n  L.push(i ? '- Generated with n8n. Calculations are this demo\\'s own; PLACSP is not responsible for them.' : '- Generado con n8n. Los cálculos son propios de esta demo; la PLACSP no es responsable de ellos.');\n  return L.join('\\n');\n}\nconst md = summary(0) + '\\n\\n---\\n\\n' + summary(1) + '\\n';\nreturn [{ json: { date: now.toISOString().slice(0, 10), files: rows.length, pages: st.pages, markdown: md } }];"
+      },
+      "id": "code-2",
+      "name": "Limpiar y resumir / Clean and summarise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        40,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ $json.markdown }}",
+        "options": {
+          "tables": true
+        }
+      },
+      "id": "md-1",
+      "name": "Markdown a HTML / Markdown to HTML",
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        280,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Limpiar y resumir / Clean and summarise').first().json;\nconst body = $input.first().json.data;\nconst html = '<!DOCTYPE html>\\n<html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Resumen semanal de licitaciones · Weekly tender summary</title>\\n<style>body{font-family:Arial,sans-serif;max-width:1050px;margin:0 auto;padding:0 18px 40px;color:#14213D}h1,h2{color:#1B3A5B}table{border-collapse:collapse;width:100%;font-size:14px}th{background:#1B3A5B;color:#fff;text-align:left}th,td{border:1px solid #D6D3CB;padding:5px 8px}.banner{background:#0F766E;color:#fff;text-align:center;font-weight:700;padding:8px;margin:0 -18px 18px}</style></head><body>\\n<div class=\"banner\">Proyecto demo de Ayokunle Ademola-John – no es un contrato con un cliente · Demo project by Ayokunle Ademola-John – not a client contract</div>\\n' + body + '\\n</body></html>';\nreturn [{ json: { date: base.date, files: base.files }, binary: {\n  markdown: { data: Buffer.from(base.markdown, 'utf8').toString('base64'), mimeType: 'text/markdown', fileName: 'resumen_' + base.date + '.md' },\n  html: { data: Buffer.from(html, 'utf8').toString('base64'), mimeType: 'text/html', fileName: 'resumen_' + base.date + '.html' }\n} }];"
+      },
+      "id": "code-3",
+      "name": "Preparar archivos / Prepare files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/box/.n8n-files/resumen_{{ $json.date }}.md",
+        "dataPropertyName": "markdown",
+        "options": {}
+      },
+      "id": "write-1",
+      "name": "Guardar Markdown / Save Markdown",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/box/.n8n-files/resumen_{{ $('Preparar archivos / Prepare files').first().json.date }}.html",
+        "dataPropertyName": "html",
+        "options": {}
+      },
+      "id": "write-2",
+      "name": "Guardar HTML / Save HTML",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Cada lunes / Every Monday": {
+      "main": [
+        [
+          {
+            "node": "Descargar y extraer / Download and parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecución manual / Manual run": {
+      "main": [
+        [
+          {
+            "node": "Descargar y extraer / Download and parse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar y extraer / Download and parse": {
+      "main": [
+        [
+          {
+            "node": "Limpiar y resumir / Clean and summarise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limpiar y resumir / Clean and summarise": {
+      "main": [
+        [
+          {
+            "node": "Markdown a HTML / Markdown to HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown a HTML / Markdown to HTML": {
+      "main": [
+        [
+          {
+            "node": "Preparar archivos / Prepare files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar archivos / Prepare files": {
+      "main": [
+        [
+          {
+            "node": "Guardar Markdown / Save Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Markdown / Save Markdown": {
+      "main": [
+        [
+          {
+            "node": "Guardar HTML / Save HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "dOjXq15fgpLtWn0l"
+}
