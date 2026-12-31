@@ -1,6 +1,6 @@
 # Resumen semanal de licitaciones públicas (PLACSP)
 
-**Periodo:** actualizaciones del 24 de diciembre de 2026 al 31 de diciembre de 2026 · **Generado:** 31/12/2026 02:02 (hora de Madrid)
+**Periodo:** actualizaciones del 24 de diciembre de 2026 al 31 de diciembre de 2026 · **Generado:** 31/12/2026 02:23 (hora de Madrid)
 
 > Proyecto demo de Ayokunle Ademola-John – no es un contrato con un cliente.
 
@@ -8,7 +8,7 @@
 
 | Indicador | Valor |
 |---|---|
-| Expedientes actualizados en el periodo | 6.862 |
+| Expedientes actualizados en el periodo | 6.860 |
 | En plazo de presentación | 1.610 |
 | Importe total sin IVA de los expedientes en plazo | 5.167,5 M€ |
 | Importe mediano sin IVA de los expedientes en plazo | 128.338 € |
@@ -18,7 +18,7 @@
 
 | Estado | Expedientes | % | Importe sin IVA |
 |---|---|---|---|
-| Resuelta | 2.636 | 38,4 % | 1.931,6 M€ |
+| Resuelta | 2.634 | 38,4 % | 1.931,5 M€ |
 | En plazo | 1.610 | 23,5 % | 5.167,5 M€ |
 | Pendiente de adjudicación | 1.323 | 19,3 % | 4.777,7 M€ |
 | Adjudicada | 1.249 | 18,2 % | 4.045,2 M€ |
@@ -29,7 +29,7 @@
 
 | Tipo | Expedientes | % | Importe sin IVA |
 |---|---|---|---|
-| Servicios | 3.008 | 43,8 % | 8.102,8 M€ |
+| Servicios | 3.006 | 43,8 % | 8.102,7 M€ |
 | Suministros | 1.961 | 28,6 % | 1.791,8 M€ |
 | Obras | 1.511 | 22,0 % | 4.659,9 M€ |
 | Privado | 152 | 2,2 % | 49,2 M€ |
@@ -43,8 +43,8 @@
 
 | Procedimiento | Expedientes | % | Importe sin IVA |
 |---|---|---|---|
-| Abierto | 3.331 | 48,5 % | 10.724,0 M€ |
-| Abierto simplificado | 2.365 | 34,5 % | 333,5 M€ |
+| Abierto | 3.331 | 48,6 % | 10.724,0 M€ |
+| Abierto simplificado | 2.363 | 34,4 % | 333,4 M€ |
 | Negociado sin publicidad | 442 | 6,4 % | 1.872,7 M€ |
 | Restringido | 275 | 4,0 % | 1.410,1 M€ |
 | Abierto simplificado abreviado | 220 | 3,2 % | 7,1 M€ |
@@ -75,7 +75,7 @@
 
 | Provincia | Expedientes |
 |---|---|
-| Madrid | 972 |
+| Madrid | 970 |
 | Valencia/València | 452 |
 | Málaga | 256 |
 | Asturias | 246 |
@@ -145,7 +145,7 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 # Weekly summary of public tenders (PLACSP)
 
-**Period:** updates from 24 December 2026 to 31 December 2026 · **Generated:** 31/12/2026 02:02 (Madrid time)
+**Period:** updates from 24 December 2026 to 31 December 2026 · **Generated:** 31/12/2026 02:23 (Madrid time)
 
 > Demo project by Ayokunle Ademola-John – not a client contract.
 
@@ -153,7 +153,7 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 | Indicator | Value |
 |---|---|
-| Tender files updated in the period | 6,862 |
+| Tender files updated in the period | 6,860 |
 | Open for tenders | 1,610 |
 | Total amount excl. VAT of files open for tenders | 5,167.5 € million |
 | Median amount excl. VAT of files open for tenders | 128,338 € |
@@ -163,7 +163,7 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 | Status | Files | % | Amount excl. VAT |
 |---|---|---|---|
-| Concluded | 2,636 | 38.4 % | 1,931.6 € million |
+| Concluded | 2,634 | 38.4 % | 1,931.5 € million |
 | Open for tenders | 1,610 | 23.5 % | 5,167.5 € million |
 | Pending award | 1,323 | 19.3 % | 4,777.7 € million |
 | Awarded | 1,249 | 18.2 % | 4,045.2 € million |
@@ -174,7 +174,7 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 | Type | Files | % | Amount excl. VAT |
 |---|---|---|---|
-| Services | 3,008 | 43.8 % | 8,102.8 € million |
+| Services | 3,006 | 43.8 % | 8,102.7 € million |
 | Goods | 1,961 | 28.6 % | 1,791.8 € million |
 | Works | 1,511 | 22.0 % | 4,659.9 € million |
 | Private | 152 | 2.2 % | 49.2 € million |
@@ -188,8 +188,8 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 | Procedure | Files | % | Amount excl. VAT |
 |---|---|---|---|
-| Open | 3,331 | 48.5 % | 10,724.0 € million |
-| Simplified open | 2,365 | 34.5 % | 333.5 € million |
+| Open | 3,331 | 48.6 % | 10,724.0 € million |
+| Simplified open | 2,363 | 34.4 % | 333.4 € million |
 | Negotiated without publicity | 442 | 6.4 % | 1,872.7 € million |
 | Restricted | 275 | 4.0 % | 1,410.1 € million |
 | Abbreviated simplified open | 220 | 3.2 % | 7.1 € million |
@@ -220,7 +220,7 @@ _Se muestran 25 de 568 expedientes; la lista completa está en el CSV._
 
 | Province | Files |
 |---|---|
-| Madrid | 972 |
+| Madrid | 970 |
 | Valencia/València | 452 |
 | Málaga | 256 |
 | Asturias | 246 |
