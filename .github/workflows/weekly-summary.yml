@@ -43,7 +43,31 @@ jobs:
             echo "Sin cambios / No changes"
           else
             git commit -m "Resumen semanal de licitaciones / Weekly tender summary ($(date -u +%Y-%m-%d))"
-            git push
+            # Conservar el resumen nuevo si el repositorio ha cambiado durante la ejecución.
+            # Keep the new summary if the repository changed during the run.
+            saved=$(mktemp -d)
+            tar -cf "$saved/output.tar" summaries data/processed
+            published=false
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                published=true
+                break
+              fi
+              git fetch origin main
+              git reset --hard origin/main
+              mkdir -p summaries data/processed
+              tar -xf "$saved/output.tar"
+              git add summaries data/processed
+              if git diff --cached --quiet; then
+                published=true
+                break
+              fi
+              git commit -m "Resumen semanal de licitaciones / Weekly tender summary ($(date -u +%Y-%m-%d))"
+            done
+            if [ "$published" != true ]; then
+              echo "No se pudo guardar el resumen / Could not save the summary"
+              exit 1
+            fi
           fi
 
       - name: Publicar como artefacto / Upload as artifact
